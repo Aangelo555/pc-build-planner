@@ -100,6 +100,10 @@ function BuilderScreen({ startBuild, token, username, onBack, onOpenSaved, onNee
     setSaving(false)
   }
 
+  // ----- Next part to pick -----
+  // the first empty slot gets the highlighted button
+  const nextSlot = slots.find((slot) => !build[slot.key])
+
   // ----- Totals -----
   let totalPrice = 0
   let partsPicked = 0
@@ -157,14 +161,16 @@ function BuilderScreen({ startBuild, token, username, onBack, onOpenSaved, onNee
         <div className="slots">
           <div className="slots-top">
             <h2>Your build</h2>
-            {partsPicked > 0 && (
-              <button className="btn-reset" onClick={resetBuild}>Reset build</button>
-            )}
           </div>
 
           {/* Progress: how many parts are picked */}
           <div className="progress">
-            <p>{partsPicked} of {slots.length} parts picked</p>
+            <div className="progress-top">
+              <p>{partsPicked} of {slots.length} parts picked</p>
+              {partsPicked > 0 && (
+                <button className="btn-reset" onClick={resetBuild}>Reset build</button>
+              )}
+            </div>
             <div className="progress-bar">
               <div className="progress-fill" style={{ width: (partsPicked / slots.length) * 100 + "%" }}></div>
             </div>
@@ -190,9 +196,12 @@ function BuilderScreen({ startBuild, token, username, onBack, onOpenSaved, onNee
               <div className="slot-right">
                 {build[slot.key] && <span className="slot-price">S${build[slot.key].price.toLocaleString()}</span>}
                 {build[slot.key] && (
-                  <button className="btn-remove" onClick={() => removePart(slot.key)}>Remove</button>
+                  <button className="btn-remove" onClick={() => removePart(slot.key)} aria-label={"Remove " + slot.label}>✕</button>
                 )}
-                <button className="btn-choose" onClick={() => setPicking(slot)}>
+                <button
+                className={nextSlot && nextSlot.key === slot.key ? "btn-choose next" : "btn-choose"}
+                onClick={() => setPicking(slot)}
+              >
                   {build[slot.key] ? "Change" : "Choose"}
                 </button>
               </div>

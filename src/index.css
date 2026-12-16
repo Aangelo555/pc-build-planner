@@ -2,24 +2,64 @@
    VARIABLES
 ======================== */
 :root {
-  /* Colours (light "studio" theme) */
-  --bg: #e9ecf0;              /* light grey, like a photo studio backdrop */
-  --bg-raised: #ffffff;       /* side panel and popups */
-  --panel: #ffffff;           /* cards */
-  --border: rgba(12, 14, 19, 0.09);
-  --text: #0c0e13;            /* near black */
-  --muted: #5b616e;
-  --accent: #0c0e13;          /* black, used for buttons and highlights */
-  --accent-soft: rgba(12, 14, 19, 0.06);
+  /* Colours (dark "Pro" theme, matches the welcome page) */
+  --bg: #000000;
+  --bg-deep: #0d0d0f;
+  --bg-raised: #161618;       /* side panel and popups */
+  --panel: #1c1c1e;           /* cards */
+  --border: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.1);   /* thin dividers */
+  --text: #f5f5f7;            /* off white */
+  --text-soft: #a1a1a6;       /* subtitles and body text */
+  --muted: #86868b;
+  --accent: #f5f5f7;          /* light, used for buttons and highlights */
+  --accent-soft: rgba(255, 255, 255, 0.08);
 
-  /* Status colours (a bit darker so they read well on light grey) */
-  --green: #16a34a;
-  --amber: #d97706;
-  --red: #dc2626;
+  /* Status colours (brighter so they read well on black) */
+  --green: #30d158;
+  --amber: #ff9f0a;
+  --red: #ff453a;
 
   /* Fonts */
   --font-heading: "Bricolage Grotesque", sans-serif;
   --font-body: "Satoshi", sans-serif;
+
+  /* Type sizes (scale with the screen, with a min and max) */
+  --size-display: clamp(3.5rem, 8vw, 8rem);      /* 56px to 128px */
+  --size-heading: clamp(2.5rem, 5vw, 4.5rem);    /* 40px to 72px */
+  --size-number: clamp(4rem, 7vw, 6rem);         /* 64px to 96px */
+  --size-lead: 1.25rem;                          /* 20px */
+  --size-body: 1rem;                             /* 16px */
+  --size-small: 0.875rem;                        /* 14px */
+
+  /* Spacing (only use these) */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 48px;
+  --space-6: 64px;
+  --space-7: 96px;
+  --space-8: 160px;
+
+  /* Layout */
+  --max-width: 1200px;
+  --side-pad: 48px;
+
+  /* Shape */
+  --radius: 12px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);   /* fast start, soft landing */
+  --speed: 700ms;
+}
+
+/* smaller side padding and sections on phones */
+@media (max-width: 640px) {
+  :root {
+    --side-pad: 24px;
+    --space-8: 96px;
+  }
 }
 
 /* ========================
@@ -34,12 +74,24 @@
 /* ========================
    BASE
 ======================== */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   font-family: var(--font-body);
-  /* soft studio light, brightest in the middle */
-  background: radial-gradient(ellipse 80% 70% at 50% 40%, #f7f8fa 0%, var(--bg) 70%) fixed;
+  /* near black with a faint glow at the top, like the welcome page */
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(140, 150, 170, 0.12) 0%, rgba(0, 0, 0, 0) 70%),
+    linear-gradient(180deg, var(--bg-deep) 0%, var(--bg) 100%);
+  background-attachment: fixed;
   color: var(--text);
   min-height: 100vh;
+
+  /* crisper text */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -53,7 +105,44 @@ h3 {
   font-family: var(--font-heading);
 }
 
+img,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
 button {
   font-family: inherit;
   cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* text highlight colour */
+::selection {
+  background: var(--text);
+  color: #000000;
+}
+
+/* clear outline for keyboard users only */
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ========================
+   REDUCE MOTION
+======================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
