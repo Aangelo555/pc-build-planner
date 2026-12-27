@@ -33,28 +33,33 @@ function SavedBuilds({ token, onHome, onBack, onLoad, onLogout }) {
   const [error, setError] = useState("")
   const [askDelete, setAskDelete] = useState(null)   // the build that's waiting for a second click
 
-  // ----- Load builds when the page opens -----
-  useEffect(() => {
-    async function getBuilds() {
-      try {
-        const res = await fetch(API_URL + "/api/builds", {
-          headers: { "Authorization": "Bearer " + token },
-        })
+  // ----- Load builds -----
+  async function getBuilds() {
+    setLoading(true)
+    setError("")
 
-        // login expired, send them back to log in
-        if (res.status === 401) {
-          onLogout()
-          return
-        }
+    try {
+      const res = await fetch(API_URL + "/api/builds", {
+        headers: { "Authorization": "Bearer " + token },
+      })
 
-        const data = await res.json()
-        setBuilds(data)
-      } catch (err) {
-        setError("Can't reach the server right now")
+      // login expired, send them back to log in
+      if (res.status === 401) {
+        onLogout()
+        return
       }
-      setLoading(false)
+      if (!res.ok) throw new Error("Could not load builds")
+
+      setBuilds(await res.json())
+    } catch (err) {
+      setError("Can't reach the server right now. It might still be waking up, so give it a minute.")
     }
 
+    setLoading(false)
+  }
+
+  // loads them when the page opens
+  useEffect(() => {
     getBuilds()
   }, [token])
 
@@ -85,7 +90,12 @@ function SavedBuilds({ token, onHome, onBack, onLoad, onLogout }) {
         <h1>My builds</h1>
 
         {loading && <p className="page-note">Loading your builds...</p>}
-        {error && <p className="page-note">{error}</p>}
+        {error && (
+          <div className="page-note" role="alert">
+            <p>{error}</p>
+            <button className="btn" onClick={getBuilds}>Try again</button>
+          </div>
+        )}
 
         {!loading && !error && builds.length === 0 && (
           <div className="page-note">

@@ -4,6 +4,7 @@ import WelcomeScreen from './components/WelcomeScreen'
 import BuilderScreen from './components/BuilderScreen'
 import SavedBuilds from './components/SavedBuilds'
 import AuthScreen from './components/AuthScreen'
+import API_URL from './api'
 import './App.css'
 
 // ===== TAB TITLES =====
@@ -40,6 +41,11 @@ function App() {
 
   // where to go after logging in ("builder" or "saved")
   const [afterLogin, setAfterLogin] = useState("builder")
+
+  // the free server goes to sleep, so wake it up as soon as someone opens the site
+  useEffect(() => {
+    fetch(API_URL).catch(() => {})
+  }, [])
 
   // every page opens from the top, with its own tab title
   useEffect(() => {
