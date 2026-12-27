@@ -1,10 +1,19 @@
 // ===== IMPORTS =====
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import WelcomeScreen from './components/WelcomeScreen'
 import BuilderScreen from './components/BuilderScreen'
 import SavedBuilds from './components/SavedBuilds'
 import AuthScreen from './components/AuthScreen'
 import './App.css'
+
+// ===== TAB TITLES =====
+// what the browser tab says on each page
+const titles = {
+  welcome: "Compat | PC build planner",
+  builder: "Build your PC | Compat",
+  saved: "My builds | Compat",
+  auth: "Log in | Compat",
+}
 
 // ===== HELPER =====
 // reads saved login info from the browser (if any)
@@ -32,9 +41,16 @@ function App() {
   // where to go after logging in ("builder" or "saved")
   const [afterLogin, setAfterLogin] = useState("builder")
 
+  // every page opens from the top, with its own tab title
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    document.title = titles[screen]
+  }, [screen])
+
   // ----- Builder -----
-  function startNewBuild() {
-    setStartBuild(null)
+  // build is null for an empty start, or the one from the welcome page
+  function startNewBuild(build) {
+    setStartBuild(build)
     setScreen("builder")
   }
 
@@ -108,6 +124,7 @@ function App() {
       {screen === "saved" && (
         <SavedBuilds
           token={token}
+          onHome={() => setScreen("welcome")}
           onBack={() => setScreen("builder")}
           onLoad={openSavedBuild}
           onLogout={handleLogout}
@@ -116,6 +133,7 @@ function App() {
 
       {screen === "auth" && (
         <AuthScreen
+          onHome={() => setScreen("welcome")}
           onBack={() => setScreen("builder")}
           onLoggedIn={handleLoggedIn}
         />

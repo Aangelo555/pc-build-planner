@@ -2,35 +2,25 @@
    VARIABLES
 ======================== */
 :root {
-  /* Colours (dark "Pro" theme, matches the welcome page) */
-  --bg: #000000;
-  --bg-deep: #0d0d0f;
-  --bg-raised: #161618;       /* side panel and popups */
-  --panel: #1c1c1e;           /* cards */
-  --border: rgba(255, 255, 255, 0.1);
-  --line: rgba(255, 255, 255, 0.1);   /* thin dividers */
-  --text: #f5f5f7;            /* off white */
-  --text-soft: #a1a1a6;       /* subtitles and body text */
-  --muted: #86868b;
-  --accent: #f5f5f7;          /* light, used for buttons and highlights */
-  --accent-soft: rgba(255, 255, 255, 0.08);
+  /* Colours: black studio and silver, taken from the graphics card. no accent colour */
+  --white: #ffffff;
+  --black: #0a0b0c;         /* same black as the intro video */
+  --silver: #dfe2e4;        /* text and buttons */
+  --silver-soft: #90969b;   /* second line of text */
 
-  /* Status colours (brighter so they read well on black) */
-  --green: #30d158;
-  --amber: #ff9f0a;
-  --red: #ff453a;
+  /* The builder, saved builds and login: black ink on a light desk */
+  --desk: #dfe2e4;
+  --ink: #0a0b0c;
+  --ink-soft: #565d62;      /* second line of text */
+  --marker: #ffd400;        /* highlights the part you're choosing */
+  --red: #b3261e;           /* only for parts that don't fit */
 
-  /* Fonts */
-  --font-heading: "Bricolage Grotesque", sans-serif;
-  --font-body: "Satoshi", sans-serif;
+  /* Font (installed with npm, see main.jsx) */
+  --font: "Archivo Variable", system-ui, sans-serif;
 
-  /* Type sizes (scale with the screen, with a min and max) */
-  --size-display: clamp(3.5rem, 8vw, 8rem);      /* 56px to 128px */
-  --size-heading: clamp(2.5rem, 5vw, 4.5rem);    /* 40px to 72px */
-  --size-number: clamp(4rem, 7vw, 6rem);         /* 64px to 96px */
-  --size-lead: 1.25rem;                          /* 20px */
-  --size-body: 1rem;                             /* 16px */
-  --size-small: 0.875rem;                        /* 14px */
+  /* Type sizes */
+  --size-body: 0.9375rem;                       /* 15px */
+  --size-small: 0.8125rem;                      /* 13px */
 
   /* Spacing (only use these) */
   --space-1: 8px;
@@ -40,25 +30,21 @@
   --space-5: 48px;
   --space-6: 64px;
   --space-7: 96px;
-  --space-8: 160px;
 
   /* Layout */
-  --max-width: 1200px;
   --side-pad: 48px;
 
   /* Shape */
-  --radius: 12px;
+  --radius-small: 8px;   /* buttons and inputs */
 
   /* Motion */
+  --ease-both: cubic-bezier(0.5, 0, 0.15, 1);   /* soft start and landing, for the demo mouse */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);   /* fast start, soft landing */
-  --speed: 700ms;
 }
 
-/* smaller side padding and sections on phones */
 @media (max-width: 640px) {
   :root {
-    --side-pad: 24px;
-    --space-8: 96px;
+    --side-pad: 18px;
   }
 }
 
@@ -79,19 +65,16 @@ html {
 }
 
 body {
-  font-family: var(--font-body);
-  /* near black with a faint glow at the top, like the welcome page */
-  background:
-    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(140, 150, 170, 0.12) 0%, rgba(0, 0, 0, 0) 70%),
-    linear-gradient(180deg, var(--bg-deep) 0%, var(--bg) 100%);
-  background-attachment: fixed;
-  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--size-body);
+  line-height: 1.5;
+  background: var(--black);
+  color: var(--silver);
   min-height: 100vh;
 
   /* crisper text */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -102,18 +85,29 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-heading);
+  font-weight: 600;
+  font-stretch: 110%;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
 img,
-canvas {
+canvas,
+svg {
   display: block;
   max-width: 100%;
 }
 
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
 button {
-  font-family: inherit;
   cursor: pointer;
+  background: none;
+  border: none;
 }
 
 a {
@@ -121,17 +115,16 @@ a {
   text-decoration: none;
 }
 
-/* text highlight colour */
 ::selection {
-  background: var(--text);
-  color: #000000;
+  background: var(--silver);
+  color: var(--black);
 }
 
 /* clear outline for keyboard users only */
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 /* ========================
@@ -142,6 +135,7 @@ a {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

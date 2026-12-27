@@ -1,9 +1,10 @@
 // ===== IMPORTS =====
 import { useState } from 'react'
 import API_URL from '../api'
+import TopBar from './TopBar'
 
 // ===== COMPONENT =====
-function AuthScreen({ onBack, onLoggedIn }) {
+function AuthScreen({ onHome, onBack, onLoggedIn }) {
 
   // ----- State -----
   const [mode, setMode] = useState("login") // "login" or "register"
@@ -47,42 +48,41 @@ function AuthScreen({ onBack, onLoggedIn }) {
 
   // ----- Layout -----
   return (
-    <section className="builder">
+    <main className="page">
+      <TopBar onHome={onHome}>
+        <button onClick={onBack}>Builder</button>
+      </TopBar>
 
-      {/* Top bar */}
-      <nav className="builder-nav">
-        <button className="btn-back" onClick={onBack}>← Back</button>
-        <span className="logo">PC Build Planner</span>
-      </nav>
-
-      <div className="auth-box">
-        <h2>{mode === "login" ? "Welcome back" : "Create an account"}</h2>
-        <p className="auth-sub">
-          {mode === "login" ? "Log in to see your saved builds." : "Sign up to save your builds and come back to them anytime."}
+      <div className="auth wrap">
+        <h1>{mode === "login" ? "Log in" : "Sign up"}</h1>
+        <p>
+          {mode === "login" ? "Your saved builds are waiting." : "Keep your builds and come back to them anytime."}
         </p>
 
         <form onSubmit={handleSubmit}>
-          <label className="summary-label">Username</label>
+          <label htmlFor="username">Username</label>
           <input
-            className="save-input"
+            id="username"
+            className="input"
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
           />
 
-          <label className="summary-label">Password</label>
+          <label htmlFor="password">Password</label>
           <input
-            className="save-input"
+            id="password"
+            className="input"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === "login" ? "current-password" : "new-password"}
           />
 
-          {error && <p className="auth-error">{error}</p>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
 
-          <button className="btn-save" type="submit" disabled={loading}>
+          <button className="btn" type="submit" disabled={loading}>
             {loading ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
           </button>
         </form>
@@ -93,7 +93,7 @@ function AuthScreen({ onBack, onLoggedIn }) {
         </p>
       </div>
 
-    </section>
+    </main>
   )
 }
 

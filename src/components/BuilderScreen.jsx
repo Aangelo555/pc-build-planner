@@ -1,27 +1,9 @@
 // ===== IMPORTS =====
 import { useState } from 'react'
-import parts from '../data/parts'
-import PartPicker from './PartPicker'
-import { getPowerNeeded, getIssues, getWarnings } from '../utils/compatibility'
+import slots, { emptyBuild } from '../data/slots'
+import TopBar from './TopBar'
+import Workbench from './Workbench'
 import API_URL from '../api'
-
-// ===== SLOTS =====
-const slots = [
-  { key: "cpu", label: "CPU" },
-  { key: "motherboard", label: "Motherboard" },
-  { key: "ram", label: "RAM" },
-  { key: "gpu", label: "GPU" },
-  { key: "psu", label: "Power Supply" },
-]
-
-// ===== EMPTY BUILD =====
-const emptyBuild = {
-  cpu: null,
-  motherboard: null,
-  ram: null,
-  gpu: null,
-  psu: null,
-}
 
 // ===== COMPONENT =====
 function BuilderScreen({ startBuild, token, username, onBack, onOpenSaved, onNeedLogin, onLogout }) {
@@ -30,26 +12,52 @@ function BuilderScreen({ startBuild, token, username, onBack, onOpenSaved, onNee
   // start with a saved build if one was opened, otherwise empty
   const [build, setBuild] = useState(startBuild || emptyBuild)
 
-  const [picking, setPicking] = useState(null)
+  // the slot that's open, starts on the first empty one. null shows the whole build
+  const [active, setActive] = useState(slots.find((slot) => !build[slot.key]) || null)
 
   const [buildName, setBuildName] = useState("")
   const [saveMessage, setSaveMessage] = useState("")
   const [saving, setSaving] = useState(false)
 
+  const [tab, setTab] = useState(null)   // AMD or Intel, null lets the builder choose
+  const [oldBuild, setOldBuild] = useState(null)   // kept after starting over, so you can undo it
+
   // ----- Functions -----
+  function openSlot(slot) {
+    setActive(slot)
+    setTab(null)
+    setSaveMessage("")
+  }
+
   function pickPart(part) {
-    setBuild({ ...build, [picking.key]: part })
-    setPicking(null)
+    const newBuild = { ...build, [active.key]: part }
+    setBuild(newBuild)
+    setOldBuild(null)
+
+    // go to the next empty slot, or to the whole build if everything's picked
+    openSlot(slots.find((slot) => !newBuild[slot.key]) || null)
   }
 
   function removePart(key) {
     setBuild({ ...build, [key]: null })
+    setSaveMessage("")
   }
 
   function resetBuild() {
+    setOldBuild(build)
     setBuild(emptyBuild)
-    setSaveMessage("")
+    openSlot(slots[0])
   }
+
+  function undoReset() {
+    setBuild(oldBuild)
+    openSlot(slots.find((slot) => !oldBuild[slot.key]) || null)
+    setOldBuild(null)
+  }
+
+  // ----- Total -----
+  const picked = slots.filter((slot) => build[slot.key])
+  const totalPrice = picked.reduce((sum, slot) => sum + build[slot.key].price, 0)
 
   // ----- Save build to the database -----
   async function saveBuild() {
@@ -90,7 +98,7 @@ function BuilderScreen({ startBuild, token, username, onBack, onOpenSaved, onNee
         const data = await res.json()
         setSaveMessage(data.message || "Could not save build")
       } else {
-        setSaveMessage("Build saved!")
+        setSaveMessage("Build saved")
         setBuildName("")
       }
     } catch (err) {
@@ -100,189 +108,56 @@ function BuilderScreen({ startBuild, token, username, onBack, onOpenSaved, onNee
     setSaving(false)
   }
 
-  // ----- Next part to pick -----
-  // the first empty slot gets the highlighted button
-  const nextSlot = slots.find((slot) => !build[slot.key])
+  // ----- Save box -----
+  // only shows once you're looking at the whole build
+  // you only see the name box once you're logged in
+  const saveBox = (
+    <form className={token ? "save named" : "save"} onSubmit={(e) => { e.preventDefault(); saveBuild() }}>
+      {token && (
+        <input
+          className="input"
+          type="text"
+          placeholder="Name this build"
+          aria-label="Build name"
+          value={buildName}
+          onChange={(e) => setBuildName(e.target.value)}
+        />
+      )}
+      <button className="btn" type="submit" disabled={saving || picked.length === 0}>
+        {!token ? "Log in to save" : saving ? "Saving..." : "Save build"}
+      </button>
+      {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
+    </form>
+  )
 
-  // ----- Totals -----
-  let totalPrice = 0
-  let partsPicked = 0
-  for (const slot of slots) {
-    if (build[slot.key]) {
-      totalPrice += build[slot.key].price
-      partsPicked++
-    }
-  }
-
-  // ----- Power -----
-  const powerNeeded = build.cpu || build.gpu ? getPowerNeeded(build) : 0
-  const psuWatts = build.psu ? build.psu.wattage : 0
-
-  let powerPercent = 0
-  if (psuWatts > 0) {
-    powerPercent = Math.min((powerNeeded / psuWatts) * 100, 100)
-  }
-
-  let powerColor = "green"
-  if (powerPercent > 80) powerColor = "amber"
-  if (powerNeeded > psuWatts && psuWatts > 0) powerColor = "red"
-
-  // ----- Compatibility -----
-  const issues = getIssues(build)
-  const warnings = getWarnings(build)
-
-  let status = "empty"
-  if (partsPicked > 0) status = "good"
-  if (warnings.length > 0) status = "warn"
-  if (issues.length > 0) status = "bad"
+  // ----- Start over -----
+  // turns into undo right after, until you pick a new part
+  let resetButton = null
+  if (picked.length > 0) resetButton = <button className="btn soft reset" onClick={resetBuild}>Start over</button>
+  else if (oldBuild) resetButton = <button className="btn soft reset" onClick={undoReset}>Undo</button>
 
   // ----- Layout -----
   return (
-    <section className="builder">
+    <main className="page builder">
+      <TopBar onHome={onBack}>
+        <button onClick={onOpenSaved}>My builds</button>
+        {username
+          ? <button onClick={onLogout}>Log out</button>
+          : <button onClick={() => onNeedLogin(build)}>Log in</button>}
+      </TopBar>
 
-      {/* Top bar */}
-      <nav className="builder-nav">
-        <button className="btn-back" onClick={onBack}>← Back</button>
-        <span className="logo">PC Build Planner</span>
-        <div className="nav-right">
-          {username && <span className="nav-user">Hi, {username}</span>}
-          <button className="btn-choose" onClick={onOpenSaved}>My builds</button>
-          {username ? (
-            <button className="btn-back" onClick={onLogout}>Log out</button>
-          ) : (
-            <button className="btn-back" onClick={() => onNeedLogin(build)}>Log in</button>
-          )}
-        </div>
-      </nav>
-
-      <div className="builder-grid">
-
-        {/* Left: part slots */}
-        <div className="slots">
-          <div className="slots-top">
-            <h2>Your build</h2>
-          </div>
-
-          {/* Progress: how many parts are picked */}
-          <div className="progress">
-            <div className="progress-top">
-              <p>{partsPicked} of {slots.length} parts picked</p>
-              {partsPicked > 0 && (
-                <button className="btn-reset" onClick={resetBuild}>Reset build</button>
-              )}
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: (partsPicked / slots.length) * 100 + "%" }}></div>
-            </div>
-          </div>
-
-          {/* one list, like a parts table */}
-          <div className="slot-list">
-          {slots.map((slot, index) => (
-            <div className={build[slot.key] ? "slot filled" : "slot"} key={slot.key}>
-              <div className="slot-left">
-                {/* step number, since you normally pick parts in this order */}
-                <span className="slot-number">{index + 1}</span>
-                <div>
-                <span className="slot-label">{slot.label}</span>
-                {build[slot.key] ? (
-                  <p className="slot-part">{build[slot.key].name}</p>
-                ) : (
-                  <p className="slot-empty">Nothing picked yet</p>
-                )}
-                </div>
-              </div>
-
-              <div className="slot-right">
-                {build[slot.key] && <span className="slot-price">S${build[slot.key].price.toLocaleString()}</span>}
-                {build[slot.key] && (
-                  <button className="btn-remove" onClick={() => removePart(slot.key)} aria-label={"Remove " + slot.label}>✕</button>
-                )}
-                <button
-                className={nextSlot && nextSlot.key === slot.key ? "btn-choose next" : "btn-choose"}
-                onClick={() => setPicking(slot)}
-              >
-                  {build[slot.key] ? "Change" : "Choose"}
-                </button>
-              </div>
-            </div>
-          ))}
-          </div>
-        </div>
-
-        {/* Right: summary */}
-        <aside className="summary">
-
-          {/* Status badge */}
-          <span className={"status " + status}>
-            {status === "empty" && "No parts yet"}
-            {status === "good" && "All compatible"}
-            {status === "warn" && "Works, but check below"}
-            {status === "bad" && issues.length + " issue(s)"}
-          </span>
-
-          {/* Price */}
-          <span className="summary-label">Total</span>
-          <p className="summary-price">S${totalPrice.toLocaleString()}</p>
-
-          {/* Power */}
-          <span className="summary-label">Power</span>
-          <p className="summary-power">
-            {powerNeeded}W {psuWatts > 0 && <span>/ {psuWatts}W</span>}
-          </p>
-          <div className="power-bar">
-            <div className={"power-fill " + powerColor} style={{ width: powerPercent + "%" }}></div>
-          </div>
-          {psuWatts === 0 && <p className="power-hint">Pick a PSU to see the load</p>}
-
-          {/* Issues + warnings list */}
-          {(issues.length > 0 || warnings.length > 0) && (
-            <ul className="issues">
-              {issues.map((issue) => (
-                <li key={issue}>{issue}</li>
-              ))}
-              {warnings.map((warning) => (
-                <li className="warning" key={warning}>{warning}</li>
-              ))}
-            </ul>
-          )}
-
-          {/* Save build */}
-          {partsPicked > 0 && (
-            <div className="save-box">
-              <span className="summary-label">Save this build</span>
-              {token && (
-                <input
-                  className="save-input"
-                  type="text"
-                  placeholder="e.g. My gaming PC"
-                  value={buildName}
-                  onChange={(e) => setBuildName(e.target.value)}
-                />
-              )}
-              <button className="btn-save" onClick={saveBuild} disabled={saving}>
-                {!token ? "Log in to save" : saving ? "Saving..." : "Save build"}
-              </button>
-              {saveMessage && <p className="save-message">{saveMessage}</p>}
-            </div>
-          )}
-        </aside>
-
-      </div>
-
-      {/* Part picker (only shows when picking) */}
-      {picking && (
-        <PartPicker
-          title={picking.label}
-          slotKey={picking.key}
-          options={parts[picking.key]}
-          build={build}
-          onPick={pickPart}
-          onClose={() => setPicking(null)}
-        />
-      )}
-
-    </section>
+      <Workbench
+        build={build}
+        active={active}
+        tab={tab}
+        onTab={setTab}
+        onOpen={openSlot}
+        onPick={pickPart}
+        onRemove={removePart}
+        reset={resetButton}
+        save={saveBox}
+      />
+    </main>
   )
 }
 

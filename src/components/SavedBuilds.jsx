@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react'
 import parts from '../data/parts'
 import API_URL from '../api'
+import BuildDrawing from './BuildDrawing'
+import TopBar from './TopBar'
 
 // ===== SLOTS =====
 const slots = ["cpu", "motherboard", "ram", "gpu", "psu"]
@@ -13,13 +15,23 @@ function findPart(slotKey, id) {
   return parts[slotKey].find((part) => part.id === id) || null
 }
 
+// same for a whole saved build
+function getBuild(saved) {
+  const fullBuild = {}
+  for (const slot of slots) {
+    fullBuild[slot] = findPart(slot, saved.parts[slot])
+  }
+  return fullBuild
+}
+
 // ===== COMPONENT =====
-function SavedBuilds({ token, onBack, onLoad, onLogout }) {
+function SavedBuilds({ token, onHome, onBack, onLoad, onLogout }) {
 
   // ----- State -----
   const [builds, setBuilds] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [askDelete, setAskDelete] = useState(null)   // the build that's waiting for a second click
 
   // ----- Load builds when the page opens -----
   useEffect(() => {
@@ -46,15 +58,6 @@ function SavedBuilds({ token, onBack, onLoad, onLogout }) {
     getBuilds()
   }, [token])
 
-  // ----- Open a saved build in the builder -----
-  function loadBuild(saved) {
-    const fullBuild = {}
-    for (const slot of slots) {
-      fullBuild[slot] = findPart(slot, saved.parts[slot])
-    }
-    onLoad(fullBuild)
-  }
-
   // ----- Delete a saved build -----
   async function deleteBuild(id) {
     try {
@@ -72,50 +75,58 @@ function SavedBuilds({ token, onBack, onLoad, onLogout }) {
 
   // ----- Layout -----
   return (
-    <section className="builder">
+    <main className="page">
+      <TopBar onHome={onHome}>
+        <button onClick={onBack}>Builder</button>
+        <button onClick={onLogout}>Log out</button>
+      </TopBar>
 
-      {/* Top bar */}
-      <nav className="builder-nav">
-        <button className="btn-back" onClick={onBack}>← Back</button>
-        <span className="logo">My Builds</span>
-      </nav>
+      <div className="page-body wrap">
+        <h1>My builds</h1>
 
-      {loading && <p className="saved-empty">Loading your builds...</p>}
-      {error && <p className="saved-empty">{error}</p>}
+        {loading && <p className="page-note">Loading your builds...</p>}
+        {error && <p className="page-note">{error}</p>}
 
-      {!loading && !error && builds.length === 0 && (
-        <p className="saved-empty">No saved builds yet. Make one and hit Save build.</p>
-      )}
-
-      {/* Saved build cards */}
-      <div className="saved-grid">
-        {builds.map((saved) => (
-          <div className="saved-card" key={saved._id}>
-            <div className="saved-top">
-              <h3>{saved.name}</h3>
-              <span className="saved-price">S${saved.totalPrice.toLocaleString()}</span>
-            </div>
-
-            <ul className="saved-parts">
-              {slots.map((slot) => {
-                const part = findPart(slot, saved.parts[slot])
-                return part ? <li key={slot}>{part.name}</li> : null
-              })}
-            </ul>
-
-            <span className="saved-date">
-              Saved {new Date(saved.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-            </span>
-
-            <div className="saved-actions">
-              <button className="btn-choose" onClick={() => loadBuild(saved)}>Open</button>
-              <button className="btn-remove" onClick={() => deleteBuild(saved._id)}>Delete</button>
-            </div>
+        {!loading && !error && builds.length === 0 && (
+          <div className="page-note">
+            <p>Nothing saved yet. Pick some parts and save them to see them here.</p>
+            <button className="btn" onClick={onBack}>Start your build</button>
           </div>
-        ))}
-      </div>
+        )}
 
-    </section>
+        {/* one row per saved build */}
+        {builds.length > 0 && (
+          <ul className="saved-list">
+            {builds.map((saved) => (
+              <li className="saved" key={saved._id}>
+                <div className="saved-pc"><BuildDrawing build={getBuild(saved)} active={null} /></div>
+                <div>
+                  <h2>{saved.name}</h2>
+                  <p>
+                    {slots
+                      .map((slot) => findPart(slot, saved.parts[slot]))
+                      .filter((part) => part)
+                      .map((part) => part.name)
+                      .join(", ")}
+                  </p>
+                  <p>
+                    Saved {new Date(saved.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </p>
+                </div>
+                <span className="saved-price">S${saved.totalPrice.toLocaleString()}</span>
+                <div className="saved-actions">
+                  {/* deleting can't be undone, so it takes two clicks */}
+                  {askDelete === saved._id
+                    ? <button className="saved-delete sure" key="sure" onClick={() => deleteBuild(saved._id)} onBlur={() => setAskDelete(null)} autoFocus>Yes, delete it</button>
+                    : <button className="saved-delete" key="delete" onClick={() => setAskDelete(saved._id)}>Delete</button>}
+                  <button className="btn" onClick={() => onLoad(getBuild(saved))}>Open</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </main>
   )
 }
 

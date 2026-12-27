@@ -1,32 +1,36 @@
-# PC Build Planner
+# Compat
 
-A full stack web app for planning a PC build. Pick your parts and see straight away if they work together, plus your total price and how much power the build needs. Make an account to save your builds and come back to them later.
+A full stack web app for planning a PC build, made for first-time builders. Compat is short for compatible. Pick your parts and see straight away if they work together, plus your total price and how much power the build needs. Make an account to save your builds and come back to them later.
 
 **Live demo:** [pcbuildplanner.vercel.app](https://pcbuildplanner.vercel.app)
 
-![Welcome page](src/assets/Pc_welcomepageV2.png)
+![The builder](screenshots/builder.jpg)
+
+![Home page](screenshots/home.jpg)
 
 ## Features
 
-- 3D RTX 4090 on the welcome page that spins into place when the page loads, floats, and can be dragged around
-- Pick a CPU, motherboard, RAM, GPU and power supply from a slide-in part picker
+- Your PC is laid out on a desk, and the view moves in on the part you're choosing
+- Parts you haven't picked show as faint prints, and a yellow outline shows which one you're on
+- Hover over a part in the list to see it on the desk before you pick it
+- CPUs and motherboards are grouped by socket, and graphics cards by the monitor they suit
 - Compatibility checks:
   - CPU socket has to match the motherboard
   - RAM type (DDR4 / DDR5) has to match the motherboard
   - PSU wattage has to cover the CPU + GPU + 100W headroom
-- Parts that don't fit are greyed out with the reason
-- Live total price and power usage bar, with a warning when the PSU is above 80% load
-- Progress bar showing how many of the 5 parts you have picked
-- Sign up and log in to save your builds
-- My Builds page to open or delete your saved builds
+- Parts that don't fit are crossed out with the reason
+- Live total price and power needed, with a warning when the PSU is above 80% load
+- Points out the power supply that suits your build best
+- Review page with your whole build once all 5 parts are picked
+- Sign up and log in to save your builds, then open or delete them in My Builds
 - You can build without an account, and your parts are kept if you log in halfway
+- Works on laptops, big screens and phones
 
 ## Tech Stack
 
 **Front end**
 - React (Vite)
-- React Three Fiber + Drei (3D model)
-- CSS
+- Plain CSS (container queries, no UI library)
 - Deployed on Vercel
 
 **Back end**
@@ -100,9 +104,10 @@ The front end uses `http://localhost:5000` by default. When deployed, it uses th
 
 ```
 pc-build-planner/
+├── public/              Intro video and part pictures
 ├── src/                 React front end
-│   ├── components/      Welcome, Builder, Part Picker, My Builds, Login screens
-│   ├── data/parts.js    All the parts and prices
+│   ├── components/      Home, Builder, My Builds and Login screens
+│   ├── data/            Parts, prices, sockets and the 5 steps
 │   ├── utils/           Compatibility checks
 │   └── api.js           Backend URL
 └── server/              Express back end
@@ -120,7 +125,9 @@ pc-build-planner/
 
 ## Credits
 
-3D model: ["GeForce RTX 4090 Founders Edition"](https://sketchfab.com/3d-models/geforce-rtx-4090-founders-edition-d417c0b4c3bd475eb9669afcd14a2601) by Alexander Ershov (exéla) on Sketchfab, licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The model was rotated and scaled for this project.
+3D model: ["GeForce RTX 4090 Founders Edition"](https://sketchfab.com/3d-models/geforce-rtx-4090-founders-edition-d417c0b4c3bd475eb9669afcd14a2601) by Alexander Ershov (exéla) on Sketchfab, licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). It's used in the intro video on the home page.
+
+The part pictures in the builder were rendered in Blender for this project. They're general shapes, not copies of real products.
 
 Part prices are rough SGD estimates and only for demo purposes.
 

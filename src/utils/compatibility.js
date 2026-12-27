@@ -9,6 +9,12 @@ export function getPowerNeeded(build) {
   return cpuWatts + gpuWatts + HEADROOM
 }
 
+// ===== BRAND =====
+// which CPUs a socket is for
+export function getBrand(socket) {
+  return socket.startsWith("LGA") ? "Intel" : "AMD"
+}
+
 // ===== CHECK ONE PART =====
 // Used in the picker. Returns a reason if the part doesn't fit, or null if it's fine
 export function checkPart(slotKey, part, build) {
@@ -17,6 +23,9 @@ export function checkPart(slotKey, part, build) {
   // ----- CPU -----
   if (slotKey === "cpu") {
     if (motherboard && part.socket !== motherboard.socket) {
+      // wrong brand is easier to understand than a socket name
+      const boardBrand = getBrand(motherboard.socket)
+      if (getBrand(part.socket) !== boardBrand) return "Your board is for " + boardBrand + " CPUs"
       return "Your board is " + motherboard.socket
     }
   }
@@ -24,6 +33,8 @@ export function checkPart(slotKey, part, build) {
   // ----- Motherboard -----
   if (slotKey === "motherboard") {
     if (cpu && part.socket !== cpu.socket) {
+      const cpuBrand = getBrand(cpu.socket)
+      if (getBrand(part.socket) !== cpuBrand) return "Your CPU is " + cpuBrand
       return "Your CPU needs " + cpu.socket
     }
     if (ram && part.ramType !== ram.ramType) {
